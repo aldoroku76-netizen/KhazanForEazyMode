@@ -1,0 +1,52 @@
+/*
+ * KhazanForEazyMode Design Tokens
+ * Derived from bg.jpg (obsidian iron, deep crimson embers, tarnished gold)
+ * Pipeline: ui-ux-pro-max-skill -> Motionsites-AI/claude-skill -> darkroomengineering/lenis -> heydamir/unslop -> wheresryan22/anatomy
+ */
+
+:root {
+  /* Obsidian & Forged-Iron Neutrals */
+  --bg-canvas: #0b0b0e;
+  --bg-surface: #121217;
+  --bg-surface-elevated: #18181f;
+  --bg-surface-hover: #202029;
+
+  /* Hairlines (unslop 6-10% warm ink opacity) */
+  --border-subtle: rgba(235, 228, 220, 0.08);
+  --border-strong: rgba(235, 228, 220, 0.16);
+  --border-crimson: rgba(185, 28, 28, 0.48);
+
+  /* Text Roles (4.5:1+ contrast on dark obsidian) */
+  --text-primary: #f3efea;
+  --text-secondary: #a8a29e;
+  --text-muted: #78736d;
+
+  /* Accents (Derived strictly from Khazan palette - no purple/blue AI slop) */
+  --accent-crimson: #b91c1c;
+  --accent-crimson-hover: #dc2626;
+  --accent-crimson-soft: rgba(185, 28, 28, 0.14);
+  --accent-gold: #d6b472;
+  --accent-gold-soft: rgba(214, 180, 114, 0.12);
+
+  /* Semantic States */
+  --status-connected: #22c55e;
+  --status-connected-soft: rgba(34, 197, 94, 0.14);
+  --status-warning: #eab308;
+  --status-error: #ef4444;
+  --status-error-soft: rgba(239, 68, 68, 0.14);
+
+  /* Typography */
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Cascadia Code", "Consolas", ui-monospace, monospace;
+
+  /* Spacing & Radii (Strict 4px grid) */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-full: 9999px;
+
+  /* Motion (Motionsites-AI calibrated easing) */
+  --ease-tactical: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-normal: 220ms;
+}
