@@ -1,3 +1,6 @@
+<div align="center">
+
+<img src="assets/icon.png" width="84" alt="DWOrigins Super Emblem" />\
 
 # KhazanForEazyMode
 
