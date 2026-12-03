@@ -1,20 +1,16 @@
-use serde::{Deserialize, Serialize};
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ModuleKind {
     StatLoop,
     AobPatch,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConnectionStatus {
     Disconnected,
     Attached,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct TrainerModuleInfo {
     pub id: String,
     pub name: String,
@@ -26,7 +22,7 @@ pub struct TrainerModuleInfo {
     pub last_error: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct TrainerSnapshot {
     pub status: ConnectionStatus,
     pub process_name: String,
@@ -37,3 +33,4 @@ pub struct TrainerSnapshot {
     pub modules: Vec<TrainerModuleInfo>,
     pub last_message: Option<String>,
 }
+

@@ -17,6 +17,7 @@ pub const DEFAULT_LAUNCHER_PATH: &str = r"E:\Games\The First Berserker Khazan\KZ
 
 const STILL_ACTIVE: u32 = 259;
 
+// Pointer chain & offsets for player stats (isolated for fast game-patch updates)
 pub const AOB_GAME_PTR: &str = "48 8B 05 ?? ?? ?? ?? 48 8B D1 48 8B 88 28 0B 00 00";
 pub const PLSTATS_OFFSETS: &[usize] = &[0xD78, 0x38, 0x0, 0x30, 0x270, 0xEC8, 0x128];
 pub const OFFSET_MAX_HP: usize = 0xCA8;
@@ -24,12 +25,12 @@ pub const OFFSET_CUR_HP: usize = 0x1DE0;
 pub const OFFSET_MAX_STAMINA: usize = 0xA0;
 pub const OFFSET_CUR_STAMINA: usize = 0x1E30;
 
+// AOB patch signatures
 pub const AOB_NO_ITEM_LOST: &str = "2B ?? 8B ?? B9 ?? ?? ?? ?? 0F 49 ?? 89 ?? ?? 85";
-pub const PATCH_NOP_2: &[u8] = &[0x90, 0x90];
-
 pub const AOB_NO_VENGEANCE_LOST: &str = "2B C8 89 8B 6C 04 00 00";
 pub const AOB_ALWAYS_JAVELIN: &str =
     "7E ?? 40 ?? ?? ?? 45 ?? ?? C6 ?? ?? ?? ?? 4C ?? ?? 48 ?? ?? E8 ?? ?? ?? ?? 48";
+pub const PATCH_NOP_2: &[u8] = &[0x90, 0x90];
 
 pub struct GameProcess {
     pub pid: u32,
@@ -60,7 +61,7 @@ impl GameProcess {
         let handle = unsafe { OpenProcess(access, FALSE, pid) };
         if handle.is_null() {
             return Err(
-                "Gagal membuka handle proses game. Jalankan KhazanForEazyMode sebagai Administrator."
+                "Gagal membuka proses game. Jalankan KhazanForEazyMode sebagai Administrator."
                     .to_string(),
             );
         }
@@ -169,6 +170,8 @@ impl GameProcess {
         Ok(raw as usize)
     }
 
+    /// Scans the main module in 64 KB chunks with boundary overlap so patterns
+    /// crossing page/chunk boundaries are never missed.
     pub fn scan_aob(&self, pattern_str: &str) -> Result<Option<usize>, String> {
         let pattern = parse_aob(pattern_str)?;
         if pattern.is_empty() {
@@ -230,8 +233,8 @@ impl GameProcess {
         };
 
         let rel_offset = self.read_i32(addr + 3)? as isize;
-        let gamee_ptr = ((addr + 7) as isize + rel_offset) as usize;
-        let mut cursor = self.read_u64(gamee_ptr)?;
+        let game_ptr = ((addr + 7) as isize + rel_offset) as usize;
+        let mut cursor = self.read_u64(game_ptr)?;
         if cursor == 0 {
             return Ok(None);
         }

@@ -1,8 +1,6 @@
-# Dependencies & Build Outputs
-node_modules/
-dist/
+# Rust Build & Release Outputs
+target/
 dist-release/
-src-tauri/target/
 *.zip
 
 # OS & Editor Artifacts

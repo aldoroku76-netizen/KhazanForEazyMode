@@ -26,7 +26,7 @@ const MODULE_SPECS: &[ModuleSpec] = &[
     ModuleSpec {
         id: "god_mode",
         name: "HP Penuh Otomatis",
-        description: "Menjaga darah tetap penuh setiap saat saat bertarung.",
+        description: "Menjaga darah tetap penuh setiap saat selama bertarung.",
         hotkey: "F1",
         kind: ModuleKind::StatLoop,
         aob: None,
@@ -44,7 +44,7 @@ const MODULE_SPECS: &[ModuleSpec] = &[
     ModuleSpec {
         id: "no_item_lost",
         name: "Item Tidak Berkurang",
-        description: "Menghentikan pengurangan consumable saat dipakai di arena.",
+        description: "Menahan stok item consumable agar tidak habis saat dipakai.",
         hotkey: "F3",
         kind: ModuleKind::AobPatch,
         aob: Some(AOB_NO_ITEM_LOST),
@@ -53,7 +53,7 @@ const MODULE_SPECS: &[ModuleSpec] = &[
     ModuleSpec {
         id: "no_vengeance_lost",
         name: "Vengeance Point Utuh",
-        description: "Menahan Vengeance Point agar tidak berkurang saat digunakan.",
+        description: "Menjaga Vengeance Point agar tetap utuh saat digunakan.",
         hotkey: "F4",
         kind: ModuleKind::AobPatch,
         aob: Some(AOB_NO_VENGEANCE_LOST),
@@ -114,7 +114,7 @@ impl InnerState {
             cached_plstats: None,
             modules,
             original_patches: HashMap::new(),
-            last_message: Some("Menunggu proses game BBQ-Win64-Shipping.exe.".to_string()),
+            last_message: Some("Siaga menunggu proses game BBQ-Win64-Shipping.exe.".to_string()),
         }
     }
 
@@ -170,36 +170,42 @@ impl TrainerEngine {
         self.inner.lock().unwrap().snapshot()
     }
 
-    pub fn set_window_suspended(&self, suspended: bool) -> TrainerSnapshot {
+    pub fn set_window_suspended(&self, suspended: bool) {
         let mut guard = self.inner.lock().unwrap();
         guard.window_suspended = suspended;
-        guard.snapshot()
     }
 
-    pub fn set_overlay_active(&self, active: bool) -> TrainerSnapshot {
+    pub fn set_overlay_active(&self, active: bool) {
         let mut guard = self.inner.lock().unwrap();
         guard.overlay_active = active;
-        guard.snapshot()
     }
 
-    pub fn set_game_path(&self, path: String) -> TrainerSnapshot {
+    pub fn toggle_overlay(&self) -> bool {
+        let mut guard = self.inner.lock().unwrap();
+        guard.overlay_active = !guard.overlay_active;
+        guard.overlay_active
+    }
+
+    pub fn set_game_path(&self, path: String) {
         let mut guard = self.inner.lock().unwrap();
         let trimmed = path.trim().to_string();
         if !trimmed.is_empty() {
             guard.game_path = trimmed;
-            guard.last_message = Some("Lokasi executable game diperbarui.".to_string());
+            guard.last_message = Some("Lokasi executable KZ.exe diperbarui.".to_string());
         }
-        guard.snapshot()
     }
 
-    pub fn launch_game(&self) -> Result<TrainerSnapshot, String> {
+    pub fn launch_game(&self) -> Result<(), String> {
         let game_path = {
             let guard = self.inner.lock().unwrap();
             guard.game_path.clone()
         };
 
         if !Path::new(&game_path).exists() {
-            return Err(format!("Executable game tidak ditemukan di: {game_path}"));
+            let err = format!("Executable game tidak ditemukan di: {game_path}");
+            let mut guard = self.inner.lock().unwrap();
+            guard.last_message = Some(err.clone());
+            return Err(err);
         }
 
         Command::new(&game_path)
@@ -208,12 +214,16 @@ impl TrainerEngine {
 
         let mut guard = self.inner.lock().unwrap();
         guard.last_message =
-            Some("Game sedang dibuka. Sambungan otomatis aktif saat proses siap.".to_string());
-        Ok(guard.snapshot())
+            Some("Game diluncurkan. Koneksi otomatis aktif saat proses game siap.".to_string());
+        Ok(())
     }
 
-    pub fn attach(&self) -> Result<TrainerSnapshot, String> {
-        let proc = GameProcess::attach(GAME_EXE_NAME)?;
+    pub fn attach(&self) -> Result<(), String> {
+        let proc = GameProcess::attach(GAME_EXE_NAME).map_err(|err| {
+            let mut guard = self.inner.lock().unwrap();
+            guard.last_message = Some(err.clone());
+            err
+        })?;
         let pid = proc.pid;
 
         let mut guard = self.inner.lock().unwrap();
@@ -225,10 +235,10 @@ impl TrainerEngine {
             rt.last_error = None;
         }
         guard.last_message = Some(format!("Terhubung ke {GAME_EXE_NAME} (PID {pid})."));
-        Ok(guard.snapshot())
+        Ok(())
     }
 
-    pub fn detach(&self) -> TrainerSnapshot {
+    pub fn detach(&self) {
         let mut guard = self.inner.lock().unwrap();
         Self::restore_all_patches_locked(&mut guard);
         guard.process = None;
@@ -238,11 +248,10 @@ impl TrainerEngine {
             rt.patch_ready = false;
             rt.last_error = None;
         }
-        guard.last_message = Some("Koneksi ke game diputus dengan aman.".to_string());
-        guard.snapshot()
+        guard.last_message = Some("Koneksi diputus dan patch memori dikembalikan.".to_string());
     }
 
-    pub fn disable_all(&self) -> TrainerSnapshot {
+    pub fn disable_all(&self) {
         let mut guard = self.inner.lock().unwrap();
         Self::restore_all_patches_locked(&mut guard);
         for rt in guard.modules.values_mut() {
@@ -250,10 +259,9 @@ impl TrainerEngine {
             rt.last_error = None;
         }
         guard.last_message = Some("Semua modul trainer dinonaktifkan.".to_string());
-        guard.snapshot()
     }
 
-    pub fn toggle_module(&self, module_id: &str, requested: Option<bool>) -> Result<TrainerSnapshot, String> {
+    pub fn toggle_module(&self, module_id: &str, requested: Option<bool>) -> Result<(), String> {
         let spec = MODULE_SPECS
             .iter()
             .find(|s| s.id == module_id)
@@ -263,9 +271,9 @@ impl TrainerEngine {
         let is_alive = match guard.process.as_ref() {
             Some(proc) => proc.is_alive(),
             None => {
-                return Err(
-                    "Game belum terhubung. Klik 'Sambung ke Game' terlebih dahulu.".to_string(),
-                );
+                let msg = "Game belum terhubung. Jalankan game atau klik 'Sambung ke Game'.".to_string();
+                guard.last_message = Some(msg.clone());
+                return Err(msg);
             }
         };
 
@@ -288,6 +296,7 @@ impl TrainerEngine {
             last_message,
             ..
         } = &mut *guard;
+
         let proc = process
             .as_ref()
             .ok_or_else(|| "Proses game tidak tersedia.".to_string())?;
@@ -324,12 +333,13 @@ impl TrainerEngine {
                                     addr
                                 }
                                 Ok(None) => {
-                                    let msg = "Signature AOB tidak ditemukan (kemungkinan patch game berubah).".to_string();
+                                    let msg = "Signature AOB tidak ditemukan (patch game mungkin berubah).".to_string();
                                     if let Some(rt) = modules.get_mut(module_id) {
                                         rt.enabled = false;
                                         rt.patch_ready = false;
                                         rt.last_error = Some(msg.clone());
                                     }
+                                    *last_message = Some(msg.clone());
                                     return Err(msg);
                                 }
                                 Err(err) => {
@@ -337,6 +347,7 @@ impl TrainerEngine {
                                         rt.enabled = false;
                                         rt.last_error = Some(err.clone());
                                     }
+                                    *last_message = Some(err.clone());
                                     return Err(err);
                                 }
                             }
@@ -363,16 +374,16 @@ impl TrainerEngine {
             }
         }
 
-        Ok(guard.snapshot())
+        Ok(())
     }
 
     pub fn start_background_workers<F>(&self, on_state_changed: F)
     where
-        F: Fn(TrainerSnapshot) + Send + Sync + 'static,
+        F: Fn() + Send + Sync + 'static,
     {
         let notifier = Arc::new(on_state_changed);
 
-        // Adaptive process watcher thread
+        // Adaptive process watcher thread (1.8s active/waiting, 4.0s suspended)
         let watcher_engine = self.clone();
         let watcher_notify = Arc::clone(&notifier);
         thread::spawn(move || loop {
@@ -381,7 +392,7 @@ impl TrainerEngine {
                 (guard.process.is_some(), guard.window_suspended)
             };
 
-            let mut changed_snapshot: Option<TrainerSnapshot> = None;
+            let mut changed = false;
 
             if has_proc {
                 let mut guard = watcher_engine.inner.lock().unwrap();
@@ -391,23 +402,23 @@ impl TrainerEngine {
                         &mut guard,
                         "Game ditutup. Trainer kembali ke mode siaga.",
                     );
-                    changed_snapshot = Some(guard.snapshot());
+                    changed = true;
                 }
             } else if find_process_pid(GAME_EXE_NAME).is_some() {
-                if let Ok(snap) = watcher_engine.attach() {
-                    changed_snapshot = Some(snap);
+                if watcher_engine.attach().is_ok() {
+                    changed = true;
                 }
             }
 
-            if let Some(snap) = changed_snapshot {
-                watcher_notify(snap);
+            if changed {
+                watcher_notify();
             }
 
-            let sleep_ms = if suspended { 4000 } else { 1500 };
+            let sleep_ms = if suspended { 4000 } else { 1800 };
             thread::sleep(Duration::from_millis(sleep_ms));
         });
 
-        // Stat-loop refill thread (HP & Stamina)
+        // Stat-loop refill thread (sleeps 250ms when idle, 60ms while refilling HP/Stamina)
         let loop_engine = self.clone();
         thread::spawn(move || loop {
             let sleep_ms = {
