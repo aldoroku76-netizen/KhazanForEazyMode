@@ -1,6 +1,10 @@
+<div align="center">
 # KhazanForEazyMode
 
 Aplikasi desktop Windows native murni (Rust + `egui`/`eframe` + Win32 API) yang berfungsi sebagai accessibility trainer dan launcher ringan untuk *The First Berserker: Khazan* (PC Single-Player). Dibangun ulang dari kolaborasi awal mahasiswa Game Application dan Cyber Security BINUS University menjadi satu file `.exe` standalone tanpa WebView, tanpa framework web, dan tanpa runtime eksternal.
+
+**[Download Latest Release (v1.0.0)]([https://github.com/aldoroku76-netizen/DW-Origins-EasyMode/releases/latest](https://github.com/aldoroku76-netizen/KhazanForEazyMode/releases))**
+
 
 > **Disclaimer Tidak Resmi (Unofficial Project Notice):**
 > KhazanForEazyMode adalah proyek independen buatan komunitas yang dikembangkan oleh **Timotius**. Aplikasi ini **TIDAK BERAFILIASI, TIDAK DISPONSORI, DAN TIDAK DIDUKUNG SECARA RESMI** oleh Neople, Nexon, maupun developer/publisher resmi *The First Berserker: Khazan*. Seluruh merek dagang dan aset game asli tetap menjadi milik pemegang hak cipta masing-masing. Gunakan hanya pada mode single-player/offline.
